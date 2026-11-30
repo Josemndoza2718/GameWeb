@@ -194,6 +194,57 @@
         </section>
         }
 
+        <!-- VIDEOS RELACIONADOS DEL JUEGO -->
+        <section class="card-bitacora p-4 border-round-xl">
+          <div class="flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+            <div class="flex align-items-center gap-2">
+              <span class="terminal-dot"></span>
+              <span class="material-symbols-outlined text-secondary text-xl">smart_display</span>
+              <h2 class="font-title text-lg font-bold m-0 text-color">Videos & Trailers Relacionados</h2>
+            </div>
+            @if (movies().length > 0) {
+            <span class="text-xs text-muted font-title">{{ movies().length }} videos disponibles</span>
+            }
+          </div>
+
+          @if (loadingMovies()) {
+          <div class="flex align-items-center gap-2 py-4">
+            <p-progress-spinner strokeWidth="3" animationDuration=".8s" styleClass="w-2rem h-2rem" />
+            <span class="text-xs text-muted font-title tracking-wider uppercase">Cargando trailers y metraje...</span>
+          </div>
+          } @else if (movies().length > 0) {
+          <div class="grid">
+            @for (movie of movies(); track movie.id) {
+            <div class="col-12 md:col-6">
+              <div class="video-card p-3 border-round-xl flex flex-column gap-2 h-full">
+                <video controls preload="metadata" [poster]="movie.preview"
+                  class="w-full border-round-lg video-player-box">
+                  <source [src]="movie.data.max || movie.data['480']" type="video/mp4" />
+                  Tu navegador no soporta la reproducción de video HTML5.
+                </video>
+                <div class="flex align-items-center justify-content-between gap-2 pt-1">
+                  <span class="font-title text-sm font-bold text-color truncate">{{ movie.name }}</span>
+                  <span class="text-xs text-secondary font-title">MP4</span>
+                </div>
+              </div>
+            </div>
+            }
+          </div>
+          } @else {
+          <div class="no-achievements-box p-4 border-round-xl text-center flex flex-column align-items-center gap-2">
+            <span class="material-symbols-outlined text-3xl text-muted opacity-60">movie_off</span>
+            <p class="text-xs text-muted font-body m-0">
+              RAWG no tiene trailers MP4 alojados directamente para este título.
+            </p>
+            <a [href]="getYoutubeSearchUrl(g.name)" target="_blank" rel="noopener noreferrer"
+              class="btn-return inline-flex align-items-center gap-2 px-3 py-2 border-round-lg no-underline font-title font-bold text-xs mt-1">
+              <span class="material-symbols-outlined text-sm">open_in_new</span>
+              <span>Buscar Trailers y Gameplay en YouTube</span>
+            </a>
+          </div>
+          }
+        </section>
+
         <!-- LOGROS & TROFEOS CANÓNICOS (Diseño Stitch: RetroVerse Gaming Hub) -->
         <section class="card-bitacora p-4 border-round-xl">
           <!-- Cabecera de Logros -->
@@ -497,6 +548,52 @@
           </div>
         </div>
 
+        <!-- EQUIPO DE DESARROLLO & CREADORES -->
+        <section class="card-bitacora p-4 border-round-xl">
+          <div class="flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+            <div class="flex align-items-center gap-2">
+              <span class="material-symbols-outlined text-tertiary text-xl">groups</span>
+              <h3 class="font-title text-base font-bold m-0 text-color">Equipo de Creación & Créditos</h3>
+            </div>
+            @if (developmentTeam().length > 0) {
+            <span class="text-xs text-muted font-title">{{ developmentTeam().length }}</span>
+            }
+          </div>
+
+          @if (loadingTeam()) {
+          <div class="flex align-items-center gap-2 py-3">
+            <p-progress-spinner strokeWidth="3" animationDuration=".8s" styleClass="w-2rem h-2rem" />
+            <span class="text-xs text-muted font-title tracking-wider uppercase">Consultando créditos...</span>
+          </div>
+          } @else if (developmentTeam().length > 0) {
+          <div class="flex flex-column gap-2" style="max-height: 420px; overflow-y: auto; padding-right: 2px;">
+            @for (member of developmentTeam(); track member.id) {
+            <div class="team-member-card p-2 border-round-lg flex align-items-center gap-3">
+              <div class="team-avatar-box flex-shrink-0 border-round-circle overflow-hidden flex align-items-center justify-content-center">
+                @if (member.image) {
+                <img [src]="member.image" [alt]="member.name" loading="lazy" (error)="onImageError($event)"
+                  class="w-full h-full object-cover" />
+                } @else {
+                <span class="font-title font-bold text-sm text-primary">{{ member.name.charAt(0).toUpperCase() }}</span>
+                }
+              </div>
+              <div class="flex-1 min-w-0">
+                <h4 class="font-title text-sm font-bold text-color m-0 truncate" [title]="member.name">{{ member.name }}</h4>
+                <p class="text-xs text-secondary m-0 mt-1 truncate" [title]="getMemberPositions(member)">
+                  {{ getMemberPositions(member) }}
+                </p>
+                <span class="text-muted font-title" style="font-size: 11px;">{{ member.games_count }} juegos</span>
+              </div>
+            </div>
+            }
+          </div>
+          } @else {
+          <div class="text-xs text-muted font-title py-2">
+            No hay créditos individuales registrados en RAWG para este juego.
+          </div>
+          }
+        </section>
+
         <!-- Quick Return Action -->
         <a routerLink="/dashboard"
           class="btn-return flex align-items-center justify-content-center gap-2 p-3 border-round-xl text-center no-underline font-title font-bold text-sm">
@@ -607,6 +704,97 @@
     </div>
   </section>
   }
+
+  <!-- COMENTARIOS DE LA COMUNIDAD -->
+  <section class="max-w-7xl mx-auto px-3 sm:px-4 pb-6">
+    <div class="card-bitacora p-4 border-round-xl">
+      <div class="flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <div class="flex align-items-center gap-2">
+          <span class="terminal-dot"></span>
+          <span class="material-symbols-outlined text-primary text-xl">forum</span>
+          <h2 class="font-title text-lg font-bold m-0 text-color">Comentarios de la Comunidad</h2>
+        </div>
+        <span class="protocol-chip px-3 py-1 border-round-full font-title text-xs text-secondary font-bold">
+          {{ comments().length }} {{ comments().length === 1 ? 'comentario' : 'comentarios' }}
+        </span>
+      </div>
+
+      <!-- Formulario para comentar -->
+      @if (authService.currentUser()) {
+      <form (ngSubmit)="submitComment()" class="comment-form-box p-3 border-round-xl mb-4 flex flex-column gap-2">
+        <input type="text" class="comment-input" [ngModel]="commentTitle()" (ngModelChange)="commentTitle.set($event)"
+          name="commentTitle" maxlength="100" placeholder="Título breve (opcional)..." />
+        <textarea class="comment-textarea" rows="3" maxlength="1000" [ngModel]="commentContent()"
+          (ngModelChange)="commentContent.set($event)" name="commentContent"
+          placeholder="Comparte tu opinión, análisis o consejos sobre este juego..."></textarea>
+        <div class="flex align-items-center justify-content-between gap-2 pt-1">
+          <span class="text-xs text-muted">{{ commentContent().length }} / 1000 caracteres</span>
+          <button type="submit" class="btn-comment-submit border-none cursor-pointer font-title font-bold text-xs px-4 py-2 border-round-lg flex align-items-center gap-2"
+            [disabled]="submittingComment() || !commentContent().trim()">
+            <span class="material-symbols-outlined text-sm">send</span>
+            <span>{{ submittingComment() ? 'Publicando...' : 'Publicar Comentario' }}</span>
+          </button>
+        </div>
+      </form>
+      } @else {
+      <div class="no-achievements-box p-3 border-round-xl mb-4 flex align-items-center justify-content-between flex-wrap gap-2">
+        <span class="text-xs text-muted">Inicia sesión para dejar tu comentario sobre {{ g.name }}.</span>
+        <a routerLink="/auth" class="btn-return px-3 py-2 border-round-lg no-underline font-title font-bold text-xs">
+          Iniciar Sesión
+        </a>
+      </div>
+      }
+
+      <!-- Lista de comentarios -->
+      @if (loadingComments()) {
+      <div class="flex align-items-center gap-2 py-4">
+        <p-progress-spinner strokeWidth="3" animationDuration=".8s" styleClass="w-2rem h-2rem" />
+        <span class="text-xs text-muted font-title tracking-wider uppercase">Cargando comentarios...</span>
+      </div>
+      } @else if (comments().length === 0) {
+      <div class="text-xs text-muted font-title py-3 text-center">
+        Sé el primero en dejar un comentario sobre este juego.
+      </div>
+      } @else {
+      <div class="flex flex-column gap-3">
+        @for (c of comments(); track c.id) {
+        <article class="comment-item-card p-3 border-round-xl flex flex-column gap-2">
+          <div class="flex align-items-center justify-content-between gap-2">
+            <div class="flex align-items-center gap-2">
+              <div class="comment-avatar-mini border-round-circle overflow-hidden flex align-items-center justify-content-center">
+                @if (c.profiles?.avatar_url) {
+                <img [src]="c.profiles?.avatar_url" [alt]="c.profiles?.username || 'Usuario'" class="w-full h-full object-cover" />
+                } @else {
+                <span class="font-title font-bold text-xs text-primary">
+                  {{ (c.profiles?.username || 'U').charAt(0).toUpperCase() }}
+                </span>
+                }
+              </div>
+              <div class="flex flex-column">
+                <a [routerLink]="['/profile', c.profiles?.username || 'me']"
+                  class="font-title text-xs font-bold text-main no-underline hover:underline">
+                  &#064;{{ c.profiles?.username || 'Archivista' }}
+                </a>
+                <span class="text-muted" style="font-size: 11px;">{{ c.created_at | date:'dd MMM yyyy, HH:mm' }}</span>
+              </div>
+            </div>
+
+            @if (authService.currentUser()?.id === c.user_id && c.id) {
+            <button type="button" class="bg-transparent border-none text-muted hover:text-danger cursor-pointer p-1"
+              title="Eliminar comentario" (click)="deleteComment(c.id)">
+              <span class="material-symbols-outlined text-base">delete</span>
+            </button>
+            }
+          </div>
+
+          <h4 class="font-title text-sm font-bold text-color m-0">{{ c.title }}</h4>
+          <p class="font-body text-xs text-muted m-0 line-height-3 white-space-pre-line">{{ c.content }}</p>
+        </article>
+        }
+      </div>
+      }
+    </div>
+  </section>
 
   }
 

@@ -70,3 +70,23 @@ export interface GameScreenshot {
     width: number;
     height: number;
 }
+
+export interface GameDeveloperMember {
+    id: number;
+    name: string;
+    slug: string;
+    image: string | null;
+    image_background?: string | null;
+    games_count: number;
+    positions: { id: number; name: string; slug: string }[];
+}
+
+export interface GameMovie {
+    id: number;
+    name: string;
+    preview: string;
+    data: {
+        '480': string;
+        max: string;
+    };
+}

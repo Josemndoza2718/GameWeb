@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { Game, GameAchievement, GameDetail, GameScreenshot, RawgResponse } from '../models/rawg.model';
+import { Game, GameAchievement, GameDetail, GameDeveloperMember, GameMovie, GameScreenshot, RawgResponse } from '../models/rawg.model';
 import { environment } from '../../env/environment';
 import { ProfileService } from './profile';
 
@@ -167,6 +167,28 @@ export class RawgService {
       .set('page_size', pageSize.toString());
     return this.http
       .get<RawgResponse<GameAchievement>>(`${this.baseUrl}/games/${id}/achievements`, { params })
+      .pipe(map(res => res.results || []));
+  }
+
+  /**
+   * Obtiene las personas que participaron en el desarrollo del juego
+   */
+  getGameDevelopmentTeam(id: number | string, pageSize: number = 16): Observable<GameDeveloperMember[]> {
+    const params = new HttpParams()
+      .set('key', this.apiKey)
+      .set('page_size', pageSize.toString());
+    return this.http
+      .get<RawgResponse<GameDeveloperMember>>(`${this.baseUrl}/games/${id}/development-team`, { params })
+      .pipe(map(res => res.results || []));
+  }
+
+  /**
+   * Obtiene los trailers y videos relacionados del juego
+   */
+  getGameMovies(id: number | string): Observable<GameMovie[]> {
+    const params = new HttpParams().set('key', this.apiKey);
+    return this.http
+      .get<RawgResponse<GameMovie>>(`${this.baseUrl}/games/${id}/movies`, { params })
       .pipe(map(res => res.results || []));
   }
 }

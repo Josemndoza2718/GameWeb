@@ -10,11 +10,13 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 
 // Servicios y Modelos
-import { Game, GameAchievement, GameDetail } from '../../models/rawg.model';
+import { Game, GameAchievement, GameDetail, GameDeveloperMember, GameMovie } from '../../models/rawg.model';
 import { UserGame, GameStatus, GAME_STATUS_LABELS } from '../../models/user-game.model';
+import { Post } from '../../models/post.model';
 import { RawgService } from '../../services/rawg';
 import { RetroAchievementsService, RetroAchievementItem } from '../../services/retro-achievements';
 import { UserGamesService } from '../../services/user-games';
+import { PostsService } from '../../services/posts';
 import { AuthService } from '../../services/auth';
 
 @Component({
@@ -41,12 +43,22 @@ export class GameDetailComponent implements OnInit {
   private rawgService = inject(RawgService);
   private retroAchievementsService = inject(RetroAchievementsService);
   private userGamesService = inject(UserGamesService);
+  private postsService = inject(PostsService);
   public authService = inject(AuthService);
   private messageService = inject(MessageService);
 
   // Estados de datos
   game = signal<GameDetail | null>(null);
   screenshots = signal<string[]>([]);
+  movies = signal<GameMovie[]>([]);
+  loadingMovies = signal<boolean>(false);
+  developmentTeam = signal<GameDeveloperMember[]>([]);
+  loadingTeam = signal<boolean>(false);
+  comments = signal<Post[]>([]);
+  loadingComments = signal<boolean>(false);
+  submittingComment = signal<boolean>(false);
+  commentTitle = signal<string>('');
+  commentContent = signal<string>('');
   seriesGames = signal<Game[]>([]);
   dlcAdditions = signal<Game[]>([]);
   loadingSeries = signal<boolean>(false);
@@ -168,6 +180,14 @@ export class GameDetailComponent implements OnInit {
   private resetGameState(): void {
     this.game.set(null);
     this.screenshots.set([]);
+    this.movies.set([]);
+    this.loadingMovies.set(false);
+    this.developmentTeam.set([]);
+    this.loadingTeam.set(false);
+    this.comments.set([]);
+    this.loadingComments.set(false);
+    this.commentTitle.set('');
+    this.commentContent.set('');
     this.seriesGames.set([]);
     this.dlcAdditions.set([]);
     this.loadingSeries.set(false);
@@ -215,6 +235,8 @@ export class GameDetailComponent implements OnInit {
 
       this.loadFranchiseData(id);
       this.loadAchievementsData(id);
+      this.loadTeamAndMovies(id);
+      void this.loadGameComments(numericId);
 
       if (this.authService.currentUser()) {
         const userGameData = await this.userGamesService.getGameStatusForUser(numericId);
@@ -398,6 +420,121 @@ export class GameDetailComponent implements OnInit {
     const prevIdx = (this.activeLightboxIndex() - 1 + list.length) % list.length;
     this.activeLightboxIndex.set(prevIdx);
     this.activeLightboxImage.set(list[prevIdx]);
+  }
+
+  private loadTeamAndMovies(id: string): void {
+    this.loadingTeam.set(true);
+    this.rawgService.getGameDevelopmentTeam(id, 16).subscribe({
+      next: (team) => {
+        this.developmentTeam.set(team);
+        this.loadingTeam.set(false);
+      },
+      error: () => {
+        this.developmentTeam.set([]);
+        this.loadingTeam.set(false);
+      }
+    });
+
+    this.loadingMovies.set(true);
+    this.rawgService.getGameMovies(id).subscribe({
+      next: (videos) => {
+        this.movies.set(videos);
+        this.loadingMovies.set(false);
+      },
+      error: () => {
+        this.movies.set([]);
+        this.loadingMovies.set(false);
+      }
+    });
+  }
+
+  private async loadGameComments(gameId: number): Promise<void> {
+    if (!gameId || Number.isNaN(gameId)) return;
+    this.loadingComments.set(true);
+    try {
+      const list = await this.postsService.getPosts('all', gameId);
+      this.comments.set(list || []);
+    } catch {
+      this.comments.set([]);
+    } finally {
+      this.loadingComments.set(false);
+    }
+  }
+
+  async submitComment(): Promise<void> {
+    const currentGame = this.game();
+    if (!currentGame) return;
+
+    if (!this.authService.currentUser()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Inicia sesión',
+        detail: 'Debes iniciar sesión para dejar un comentario.'
+      });
+      this.router.navigate(['/auth']);
+      return;
+    }
+
+    const content = this.commentContent().trim();
+    if (!content) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Comentario vacío',
+        detail: 'Escribe tu opinión antes de publicar.'
+      });
+      return;
+    }
+
+    const title = this.commentTitle().trim() || `Comentario sobre ${currentGame.name}`;
+    this.submittingComment.set(true);
+    try {
+      const created = await this.postsService.createPost({
+        game_id: currentGame.id,
+        game_title: currentGame.name,
+        game_cover: currentGame.background_image || undefined,
+        post_type: 'discussion',
+        title,
+        content,
+        score: null
+      });
+      this.comments.update(list => [created, ...list]);
+      this.commentTitle.set('');
+      this.commentContent.set('');
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Comentario Publicado',
+        detail: 'Tu comentario quedó registrado en la ficha del juego.'
+      });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'No se pudo publicar el comentario';
+      this.messageService.add({ severity: 'error', summary: 'Error', detail: msg });
+    } finally {
+      this.submittingComment.set(false);
+    }
+  }
+
+  async deleteComment(postId: string): Promise<void> {
+    try {
+      await this.postsService.deletePost(postId);
+      this.comments.update(list => list.filter(c => c.id !== postId));
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Comentario Eliminado',
+        detail: 'Se eliminó tu comentario.'
+      });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'No se pudo eliminar el comentario';
+      this.messageService.add({ severity: 'error', summary: 'Error', detail: msg });
+    }
+  }
+
+  getMemberPositions(member: GameDeveloperMember): string {
+    if (!member.positions?.length) return 'Colaborador';
+    return member.positions.map(p => p.name).join(' · ');
+  }
+
+  getYoutubeSearchUrl(gameName: string): string {
+    return `https://www.youtube.com/results?search_query=${encodeURIComponent(gameName + ' trailer gameplay')}`;
   }
 
   /**

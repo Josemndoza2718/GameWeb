@@ -56,6 +56,11 @@ export class MyLibraryComponent implements OnInit {
   // ── Spin Wheel ────────────────────────────────────────────────────────────
   showWheelModal = signal<boolean>(false);
   wheelFilter = signal<'all' | 'playing' | 'completed' | 'plan_to_play' | 'on_hold' | 'dropped'>('all');
+  wheelSelectionMode = signal<'auto' | 'custom'>('auto');
+  showWheelSelector = signal<boolean>(false);
+  wheelSearchQuery = signal<string>('');
+  selectedWheelGameIds = signal<Set<number>>(new Set());
+  private autoWheelGames = signal<UserGame[]>([]);
   wheelSpinning = signal<boolean>(false);
   wheelWinner = signal<UserGame | null>(null);
   sfxEnabled = signal<boolean>(true);
@@ -86,13 +91,22 @@ export class MyLibraryComponent implements OnInit {
   private rafId: number | null = null;
   private lastTickSegment = -1;
 
-  wheelGames = computed(() => {
+  wheelFilteredPool = computed(() => {
     const filter = this.wheelFilter();
+    const query = this.wheelSearchQuery().trim().toLowerCase();
     const pool = filter === 'all'
       ? this.library()
       : this.library().filter(g => g.status === filter);
-    // Shuffle and limit to 20
-    return [...pool].sort(() => Math.random() - 0.5).slice(0, this.WHEEL_MAX);
+    if (!query) return pool;
+    return pool.filter(g => g.game_title.toLowerCase().includes(query));
+  });
+
+  wheelGames = computed(() => {
+    if (this.wheelSelectionMode() === 'custom') {
+      const selected = this.selectedWheelGameIds();
+      return this.library().filter(g => selected.has(g.game_id)).slice(0, this.WHEEL_MAX);
+    }
+    return this.autoWheelGames();
   });
 
   wheelFilterLabel = computed(() => {
@@ -316,10 +330,20 @@ export class MyLibraryComponent implements OnInit {
     }
   }
 
+  private refreshAutoWheelGames(): void {
+    const filter = this.wheelFilter();
+    const pool = filter === 'all'
+      ? this.library()
+      : this.library().filter(g => g.status === filter);
+    this.autoWheelGames.set([...pool].sort(() => Math.random() - 0.5).slice(0, this.WHEEL_MAX));
+  }
+
   // ── Spin Wheel methods ────────────────────────────────────────────────────
   openWheelModal(): void {
     this.wheelWinner.set(null);
     this.wheelAngle = 0;
+    this.wheelSearchQuery.set('');
+    this.refreshAutoWheelGames();
     this.showWheelModal.set(true);
     // Draw after modal renders
     requestAnimationFrame(() => this.drawWheel(this.wheelAngle));
@@ -333,6 +357,77 @@ export class MyLibraryComponent implements OnInit {
 
   setWheelFilter(filter: 'all' | 'playing' | 'completed' | 'plan_to_play' | 'on_hold' | 'dropped'): void {
     this.wheelFilter.set(filter);
+    this.wheelWinner.set(null);
+    this.wheelAngle = 0;
+    if (this.wheelSelectionMode() === 'auto') {
+      this.refreshAutoWheelGames();
+    }
+    requestAnimationFrame(() => this.drawWheel(this.wheelAngle));
+  }
+
+  toggleWheelSelector(): void {
+    const next = !this.showWheelSelector();
+    this.showWheelSelector.set(next);
+    if (next && this.wheelSelectionMode() === 'auto' && this.selectedWheelGameIds().size === 0) {
+      this.selectedWheelGameIds.set(new Set(this.autoWheelGames().map(g => g.game_id)));
+    }
+  }
+
+  isWheelGameSelected(gameId: number): boolean {
+    return this.selectedWheelGameIds().has(gameId);
+  }
+
+  toggleWheelGame(gameId: number): void {
+    if (this.wheelSpinning()) return;
+    const next = new Set(this.selectedWheelGameIds());
+    if (next.has(gameId)) {
+      next.delete(gameId);
+    } else {
+      if (next.size >= this.WHEEL_MAX) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Límite alcanzado',
+          detail: `Solo puedes incluir hasta ${this.WHEEL_MAX} juegos en la ruleta.`
+        });
+        return;
+      }
+      next.add(gameId);
+    }
+    this.wheelSelectionMode.set('custom');
+    this.selectedWheelGameIds.set(next);
+    this.wheelWinner.set(null);
+    this.wheelAngle = 0;
+    requestAnimationFrame(() => this.drawWheel(this.wheelAngle));
+  }
+
+  selectAllVisibleWheelGames(): void {
+    if (this.wheelSpinning()) return;
+    const next = new Set<number>();
+    for (const g of this.wheelFilteredPool()) {
+      if (next.size >= this.WHEEL_MAX) break;
+      next.add(g.game_id);
+    }
+    this.wheelSelectionMode.set('custom');
+    this.selectedWheelGameIds.set(next);
+    this.wheelWinner.set(null);
+    this.wheelAngle = 0;
+    requestAnimationFrame(() => this.drawWheel(this.wheelAngle));
+  }
+
+  clearWheelSelection(): void {
+    if (this.wheelSpinning()) return;
+    this.wheelSelectionMode.set('custom');
+    this.selectedWheelGameIds.set(new Set());
+    this.wheelWinner.set(null);
+    this.wheelAngle = 0;
+    requestAnimationFrame(() => this.drawWheel(this.wheelAngle));
+  }
+
+  resetToAutoWheel(): void {
+    if (this.wheelSpinning()) return;
+    this.wheelSelectionMode.set('auto');
+    this.refreshAutoWheelGames();
+    this.selectedWheelGameIds.set(new Set(this.autoWheelGames().map(g => g.game_id)));
     this.wheelWinner.set(null);
     this.wheelAngle = 0;
     requestAnimationFrame(() => this.drawWheel(this.wheelAngle));

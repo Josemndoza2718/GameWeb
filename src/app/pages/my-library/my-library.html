@@ -480,14 +480,79 @@
           }
         </div>
 
-        <button type="button" (click)="toggleSfx()"
-          [class.wheel-sfx-active]="sfxEnabled()"
-          class="wheel-sfx-btn flex align-items-center gap-1 px-2 py-1 border-round font-title text-xs border-none cursor-pointer flex-shrink-0"
-          [attr.aria-label]="sfxEnabled() ? 'Desactivar sonido' : 'Activar sonido'">
-          <span class="material-symbols-outlined text-base">{{ sfxEnabled() ? 'volume_up' : 'volume_off' }}</span>
-          <span>{{ sfxEnabled() ? 'SFX ON' : 'SFX OFF' }}</span>
-        </button>
+        <div class="flex align-items-center gap-2 flex-shrink-0">
+          <button type="button" (click)="toggleWheelSelector()"
+            [class.wheel-filter-active]="showWheelSelector() || wheelSelectionMode() === 'custom'"
+            class="wheel-filter-btn px-3 py-1 border-round font-title text-xs font-semibold border-none cursor-pointer flex align-items-center gap-1">
+            <span class="material-symbols-outlined text-base">checklist</span>
+            <span>
+              {{ wheelSelectionMode() === 'custom' ? 'Personalizada' : 'Elegir juegos' }} ({{ wheelGames().length }}/20)
+            </span>
+          </button>
+
+          <button type="button" (click)="toggleSfx()"
+            [class.wheel-sfx-active]="sfxEnabled()"
+            class="wheel-sfx-btn flex align-items-center gap-1 px-2 py-1 border-round font-title text-xs border-none cursor-pointer flex-shrink-0"
+            [attr.aria-label]="sfxEnabled() ? 'Desactivar sonido' : 'Activar sonido'">
+            <span class="material-symbols-outlined text-base">{{ sfxEnabled() ? 'volume_up' : 'volume_off' }}</span>
+            <span>{{ sfxEnabled() ? 'SFX ON' : 'SFX OFF' }}</span>
+          </button>
+        </div>
       </div>
+
+      @if (showWheelSelector()) {
+      <div class="wheel-selector-panel px-3 sm:px-4 py-3 flex flex-column gap-2">
+        <div class="flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="wheel-selector-search-wrap flex align-items-center gap-2 px-2 py-1 border-round-lg flex-1" style="min-width: 200px;">
+            <span class="material-symbols-outlined text-muted text-base">search</span>
+            <input type="text" class="wheel-selector-search w-full border-none bg-transparent text-xs text-color"
+              [ngModel]="wheelSearchQuery()" (ngModelChange)="wheelSearchQuery.set($event)"
+              placeholder="Buscar juego para añadir o quitar de la ruleta..." />
+          </div>
+
+          <div class="flex flex-wrap align-items-center gap-2">
+            <button type="button" class="wheel-selector-action-btn font-title text-xs px-2 py-1 border-round cursor-pointer"
+              [disabled]="wheelSpinning()" (click)="resetToAutoWheel()">
+              Automático
+            </button>
+            <button type="button" class="wheel-selector-action-btn font-title text-xs px-2 py-1 border-round cursor-pointer"
+              [disabled]="wheelSpinning()" (click)="selectAllVisibleWheelGames()">
+              Marcar visibles (máx. 20)
+            </button>
+            <button type="button" class="wheel-selector-action-btn font-title text-xs px-2 py-1 border-round cursor-pointer"
+              [disabled]="wheelSpinning()" (click)="clearWheelSelection()">
+              Limpiar
+            </button>
+          </div>
+        </div>
+
+        <div class="wheel-selector-grid">
+          @for (g of wheelFilteredPool(); track g.game_id) {
+          <label class="wheel-selector-item flex align-items-center gap-2 p-2 border-round-lg cursor-pointer"
+            [class.selected]="isWheelGameSelected(g.game_id)"
+            [class.disabled]="!isWheelGameSelected(g.game_id) && selectedWheelGameIds().size >= 20">
+            <input type="checkbox" class="cursor-pointer"
+              [checked]="isWheelGameSelected(g.game_id)"
+              [disabled]="wheelSpinning() || (!isWheelGameSelected(g.game_id) && selectedWheelGameIds().size >= 20)"
+              (change)="toggleWheelGame(g.game_id)" />
+            <div class="wheel-selector-thumb flex-shrink-0 border-round overflow-hidden flex align-items-center justify-content-center">
+              @if (g.game_cover) {
+              <img [src]="g.game_cover" [alt]="g.game_title" class="w-full h-full object-cover" />
+              } @else {
+              <span class="material-symbols-outlined text-xs text-muted">videogame_asset</span>
+              }
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-title text-xs font-semibold text-color truncate" [title]="g.game_title">{{ g.game_title }}</div>
+              <div class="text-muted" style="font-size: 10px;">{{ getStatusLabel(g.status) }}</div>
+            </div>
+          </label>
+          } @empty {
+          <div class="text-xs text-muted py-2">No hay juegos que coincidan con la búsqueda.</div>
+          }
+        </div>
+      </div>
+      }
 
       <!-- MAIN CONTENT SPLIT: Wheel & Spotlight Card -->
       <div class="p-3 sm:p-4 grid m-0 align-items-stretch overflow-y-auto">
