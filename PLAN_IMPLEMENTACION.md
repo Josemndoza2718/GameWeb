@@ -21,6 +21,11 @@ Este documento define la hoja de ruta técnica completa, el estado de cada fase 
 | **Fase 11** | Comparativa de Tier-Lists vs Consenso | Stitch `268043a1` & Modal `236e2218` | ⏳ **Pendiente** |
 | **Fase 12** | Flujo de Onboarding & Bienvenida Inicial | Stitch `da5e238b`, `71b992ba`, `f86ecc15` | ✅ **Completada** |
 | **Fase 13** | Logros & Trofeos Canónicos | Extensión en [`game-detail`](file:///src/app/pages/game-detail/) | ✅ **Completada** |
+| **Fase 14** | Juego del Día en Dashboard | Extensión en [`dashboard`](file:///src/app/pages/dashboard/) | ⏳ **Pendiente** |
+| **Fase 15** | Tiempo Dedicado, Similares y Tier-Lists en Ficha | Extensión en [`game-detail`](file:///src/app/pages/game-detail/) | ⏳ **Pendiente** |
+| **Fase 16** | Paginación Configurable y Buscador Avanzado | Extensión en [`dashboard`](file:///src/app/pages/dashboard/) | ⏳ **Pendiente** |
+| **Fase 17** | Logros de Curaduría, Hardware Activo y Vista de Logros | Extensión en [`my-library`](file:///src/app/pages/my-library/) | ⏳ **Pendiente** |
+| **Fase 18** | Importación de Biblioteca, Detalle Social y Compartir Tier-Lists | Extensión en [`tierlist-editor`](file:///src/app/pages/tierlist-editor/) | ⏳ **Pendiente** |
 
 ---
 
@@ -102,6 +107,28 @@ Este documento define la hoja de ruta técnica completa, el estado de cada fase 
   - Reemplazar la tarjeta *"Mejor Valorado"* por una sección *"Juego del Día"*.
   - Usar la fecha actual como semilla de aleatoriedad (resultado consistente durante todo el día).
   - Persistir el `gameId` seleccionado en `localStorage` con clave `questlog_gameoday_{YYYY-MM-DD}`, refrescando automáticamente al día siguiente.
+
+### Fase 15 (Backlog): Mejoras en Ficha Detallada (`/game/:id`)
+- **Objetivos**:
+  - Añadir la función para registrar y mostrar el **tiempo dedicado al juego** (horas jugadas por el usuario).
+  - Implementar una sección de **sugerencias de juegos similares** basada en el juego seleccionado (géneros/etiquetas/desarrollador).
+  - Mostrar las **últimas 3 tier-lists** de la comunidad en las que aparece el juego seleccionado.
+
+### Fase 16 (Backlog): Paginación Configurable y Buscador en Explorar (`/dashboard`)
+- **Objetivos**:
+  - Modificar la paginación actual (fija de 20 en 20) para que el usuario pueda elegir mostrar **20, 50, 100 o Todo**.
+  - Mejorar el **buscador del explorador de catálogo** (precisión, filtros combinados y experiencia de respuesta).
+
+### Fase 17 (Backlog): Logros de Curaduría y Hardware Activo en Mi Biblioteca (`/my-library`)
+- **Objetivos**:
+  - Agregar la sección de logros **Curaduría** y **Hardware Activo** dentro de la vista *Mi Biblioteca*.
+  - Diseñar e implementar la **vista de los logros** (detalle, progreso, insignias y criterios de desbloqueo).
+
+### Fase 18 (Backlog): Importación, Detalle con Comentarios y Compartir en Tier-Lists (`/tierlist`)
+- **Objetivos**:
+  - Añadir el botón **Importar mi biblioteca**, que abra un modal donde el usuario pueda escoger qué sección de su biblioteca importar a la tier-list (`Todos`, `Jugando`, `En Espera / Pausados`, `Completados`, `Por Jugar`, `Abandonados`).
+  - Añadir una sección/listado de las **tier-lists creadas** para poder acceder a su **vista de detalle**, donde se puedan ver y publicar **comentarios y opiniones** sobre esa tier-list.
+  - Añadir un botón para **compartir la tier-list en redes sociales** (Instagram, Facebook, TikTok, etc.).
 
 ---
 
